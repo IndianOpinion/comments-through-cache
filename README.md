@@ -50,9 +50,36 @@ You can also install it as a normal plugin: copy the folder to
 
 ### With Composer
 
+The package is not on Packagist yet (the listing is pending), so add the
+GitHub repository first, then require it:
+
 ```sh
+composer config repositories.comments-through-cache '{"type": "vcs", "url": "https://github.com/IndianOpinion/comments-through-cache", "no-api": true}'
 composer require indianopinion/comments-through-cache
 ```
+
+That leaves this in your `composer.json`:
+
+```json
+{
+    "repositories": [{
+        "name": "comments-through-cache",
+        "type": "vcs",
+        "url": "https://github.com/IndianOpinion/comments-through-cache",
+        "no-api": true
+    }],
+    "require": {
+        "indianopinion/comments-through-cache": "^0.1.0"
+    }
+}
+```
+
+`"no-api": true` makes Composer read the repository with git instead of the
+GitHub API. Without it, Composer calls the API, which refuses anonymous
+callers after 60 requests an hour, and the install fails unless you have a
+GitHub token configured. The plugin has no runtime Composer dependencies, so
+no other repository entry is needed. Once the package is on Packagist, the
+`repositories` entry can go.
 
 The package type is `wordpress-muplugin`, so `composer/installers` places it
 in `mu-plugins/` if your project uses it. Add the loader above. If you load
