@@ -268,6 +268,11 @@ adds a notice, because a label inside a long list is easy to miss.
 - C27. An approved comment is edited by a moderator: queue a purge.
 - C28. A reply is approved: purge its post. Threading does not change the
   purge set.
+- C28a. A block note (WordPress 6.9 and later: a comment of type `note`,
+  inserted approved by core's REST controller and excluded from every public
+  comment query, count and feed) is added, edited, resolved or trashed: no
+  purge. The public page has not changed. The `should_purge` filter receives
+  `false` and may override it.
 - C29. Batching. Purges are queued during the request, keyed by post, and
   flushed once at shutdown. Bulk approving 50 comments on three posts sends
   three purge sets, once each. Where the server can finish the response
@@ -391,7 +396,7 @@ convention forces a change, and record any change in ARCHITECTURE.md.
 | `comments_through_cache_held_notice_text` | string, post ID | C19e text | C19e |
 | `comments_through_cache_purge_urls` | list of URLs, post ID, reason | C20 | add twins, listings |
 | `comments_through_cache_max_comment_pages` | int | 10 | C20 |
-| `comments_through_cache_should_purge` | bool, comment, new status, old status | per C22 to C28 | override |
+| `comments_through_cache_should_purge` | bool, comment, new status, old status | per C22 to C28a | override |
 | `comments_through_cache_purgers` | list of `Purger` | from config | add or replace purgers |
 | `comments_through_cache_cloudflare_batch_size` | int | 30 | `CloudflarePurger` |
 
@@ -607,6 +612,7 @@ and a temporary directory for the file purger.
 | T32 | C26 | equal statuses, held to spam, spam to trash: no purge |
 | T33 | C27 | approved comment edited: purge; held comment edited: no purge |
 | T34 | C28 | approved reply: purges the post's set |
+| T34a | C28a | block note added, edited, trashed on a published post: no purge; other comment types still purge |
 | T35 | C29 | 50 approvals on three posts in one request: three purge sets, each sent once, at shutdown |
 | T36 | C30 | `cloudflare` listed before `file`: file purger still runs first |
 | T37 | C31 | checker exit codes and lines for all pass, each single failure, and debug mode off (refuses with a clear message) |

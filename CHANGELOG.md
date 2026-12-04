@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Block notes (WordPress 6.9 and later, comments of type `note`) no longer
+  queue a purge. Core inserts them approved, so every note added, edited or
+  trashed on a published post purged its URLs for nothing. The
+  `comments_through_cache_should_purge` filter now receives `false` for a
+  note and can still override it (#5).
+
 ## [0.1.0] - 2026-11-14
 
 ### Added

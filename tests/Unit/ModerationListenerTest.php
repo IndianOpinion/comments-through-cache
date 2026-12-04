@@ -103,6 +103,42 @@ final class ModerationListenerTest extends TestCase
         $this->assertSame([true, 'approved', 'unapproved'], $seen);
     }
 
+    /**
+     * WordPress 6.9 stores block notes as comments of type "note" and inserts
+     * them approved. Readers never see them, so they must not purge.
+     */
+    public function testBlockNotesNeverQueueAPurge(): void
+    {
+        $note = \WpStub::addComment(11, ['comment_post_ID' => '3', 'comment_approved' => '1', 'comment_type' => 'note']);
+        $this->listener->onInsert(11, $note);
+        $this->listener->onEdit(11);
+        $this->listener->onTransition('trash', 'approved', $note);
+        $this->listener->onTransition('approved', 'trash', $note);
+        $this->assertTrue($this->queue->isEmpty());
+    }
+
+    public function testOtherPublicCommentTypesStillPurge(): void
+    {
+        foreach (['', 'comment', 'pingback', 'trackback', 'review'] as $type) {
+            $queue = new PurgeQueue(new PurgeUrlCollector($this->logger()), static fn (): array => [], $this->logger());
+            $comment = \WpStub::addComment(11, ['comment_post_ID' => '3', 'comment_approved' => '1', 'comment_type' => $type]);
+            (new ModerationListener($queue))->onInsert(11, $comment);
+            $this->assertSame([3 => 'comment_approved_on_post'], $queue->pending(), $type);
+        }
+    }
+
+    public function testShouldPurgeFilterSeesFalseForNotesAndCanOverride(): void
+    {
+        $seen = null;
+        add_filter('comments_through_cache_should_purge', static function (bool $purge) use (&$seen): bool {
+            $seen = $purge;
+            return true;
+        }, 10, 4);
+        $this->listener->onInsert(11, \WpStub::addComment(11, ['comment_post_ID' => '3', 'comment_approved' => '1', 'comment_type' => 'note']));
+        $this->assertFalse($seen);
+        $this->assertSame([3 => 'comment_approved_on_post'], $this->queue->pending());
+    }
+
     public function testInvalidArgumentsAreIgnored(): void
     {
         $this->listener->onInsert(1, null);
