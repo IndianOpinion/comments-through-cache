@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- README: the Composer install now works while the Packagist listing is
+  pending. It adds the GitHub repository as a `vcs` source with
+  `"no-api": true`, so no GitHub token is needed, and gives the steps that
+  put the plugin in the site's `mu-plugins/` folder rather than `vendor/`:
+  allowing and requiring `composer/installers`, `installer-paths` when
+  `composer.json` is not in the WordPress root, and copying the shipped
+  loader, without which WordPress does not load a must-use plugin from a
+  subfolder (#7).
 - Block notes (WordPress 6.9 and later, comments of type `note`) no longer
   queue a purge. Core inserts them approved, so every note added, edited or
   trashed on a published post purged its URLs for nothing. The
