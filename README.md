@@ -130,7 +130,7 @@ Constants go in `wp-config.php`. Filters override constants. See
 | `comments_through_cache_purge_urls` | list, post ID, reason | permalink, comment pages, comments feed | Add twins or listings. |
 | `comments_through_cache_allowed_hosts` | list of hosts | the home host | Allow a `www` twin in the purge set. |
 | `comments_through_cache_max_comment_pages` | int | `10` | Cap on comment pages purged. |
-| `comments_through_cache_should_purge` | bool, comment, new status, old status | per C22 to C28 | Override a purge. |
+| `comments_through_cache_should_purge` | bool, comment, new status, old status | per C22 to C28; `false` for block notes | Override a purge. |
 | `comments_through_cache_purgers` | list of `Purger` | from the constant | Add or replace purgers. |
 | `comments_through_cache_purger_enabled` | bool, name, purger | `true` | Turn one purger off, for example when a cache plugin already purges. |
 | `comments_through_cache_cloudflare_batch_size` | int | `30` | URLs per Cloudflare request, 1 to 100. |
@@ -229,7 +229,9 @@ the commenter cookie holds an email address.
    behind the cache rule. Whether the hash is valid, and for how long, is
    core's decision (ten minutes after posting in every supported version).
 4. **On moderation.** Any change that makes a comment enter or leave the
-   approved state, or an edit of an approved comment, queues the post. At
+   approved state, or an edit of an approved comment, queues the post.
+   Block notes (WordPress 6.9 and later) are skipped: core stores them as
+   approved comments of type `note` but never shows them to readers. At
    shutdown, after the response is sent where PHP-FPM allows, the queue
    builds each post's purge set (the permalink, the comment pages that
    exist plus one, capped at ten, the comments feed, and anything the

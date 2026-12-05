@@ -67,6 +67,27 @@ final class PluginTest extends TestCase
         $this->assertCount(1, \WpStub::firings('comments_through_cache_purge'));
     }
 
+    /**
+     * The hook path a block note takes in core: the REST controller inserts it
+     * with comment_approved "1" (wp_insert_comment), edits go through
+     * wp_update_comment (edit_comment), and trashing or resolving fires
+     * transition_comment_status. None of it reaches the public page.
+     */
+    public function testEndToEndBlockNoteOnPublishedPostPurgesNothing(): void
+    {
+        $plugin = new Plugin($this->config(), $this->logger(), new FakeResponse(), new FakeHttpClient());
+        $plugin->register();
+        \WpStub::addPost(3);
+        $note = \WpStub::addComment(1, ['comment_post_ID' => '3', 'comment_approved' => '1', 'comment_type' => 'note']);
+
+        do_action('wp_insert_comment', 1, $note);
+        do_action('edit_comment', 1, []);
+        do_action('transition_comment_status', 'trash', 'approved', $note);
+        $this->assertTrue($plugin->queue()->isEmpty());
+        do_action('shutdown');
+        $this->assertCount(0, \WpStub::firings('comments_through_cache_purge'));
+    }
+
     public function testPurgersAreBuiltFromConstants(): void
     {
         $plugin = $this->plugin(['PURGERS' => 'http,file,cloudflare,action']);

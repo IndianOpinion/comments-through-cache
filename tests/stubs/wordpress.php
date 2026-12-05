@@ -109,6 +109,7 @@ namespace {
         public string $comment_author_email = 'reader@example.org';
         public string $comment_author_url = '';
         public string $comment_approved = '0';
+        public string $comment_type = 'comment';
         public string $comment_parent = '0';
         public string $comment_date_gmt = '2026-11-12 10:00:00';
     }
