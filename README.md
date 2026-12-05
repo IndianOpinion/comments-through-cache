@@ -50,41 +50,88 @@ You can also install it as a normal plugin: copy the folder to
 
 ### With Composer
 
-The package is not on Packagist yet (the listing is pending), so add the
-GitHub repository first, then require it:
+The package is not on Packagist yet (the listing is pending), so tell
+Composer where it lives first. The package type is `wordpress-muplugin`, and
+Composer puts such a package in `vendor/`, where WordPress never loads it,
+unless the project uses
+[`composer/installers`](https://github.com/composer/installers). This package
+does not pull that in, so the project has to. Run these where your
+`composer.json` is (run `composer init` first if there is none):
 
 ```sh
 composer config repositories.comments-through-cache '{"type": "vcs", "url": "https://github.com/IndianOpinion/comments-through-cache", "no-api": true}'
+composer config allow-plugins.composer/installers true
+composer require composer/installers
 composer require indianopinion/comments-through-cache
 ```
 
-That leaves this in your `composer.json`:
+- `allow-plugins`: `composer/installers` is a Composer plugin, and Composer
+  2.2 and later refuse to run a plugin that `allow-plugins` does not list.
+  Without that line, `composer require composer/installers` stops with
+  "blocked by your allow-plugins config" when it cannot ask (CI, scripts,
+  `--no-interaction`).
+- Where the plugin lands: `composer/installers` puts it in
+  `wp-content/mu-plugins/comments-through-cache/` relative to
+  `composer.json`. That is your site's `mu-plugins/` folder only when
+  `composer.json` sits in the WordPress root (next to `wp-config.php`). If it
+  sits elsewhere, say where the `mu-plugins/` folder is **before** requiring
+  the plugin, with the path relative to `composer.json`, for example for
+  WordPress in `web/`:
+
+  ```sh
+  composer config --json extra.installer-paths '{"web/wp-content/mu-plugins/{$name}/": ["type:wordpress-muplugin"]}'
+  ```
+
+- `"no-api": true` makes Composer read the repository with git over HTTPS
+  instead of the GitHub API. A plain `vcs` entry reads every branch and tag
+  through the API, which allows anonymous callers 60 requests an hour, so it
+  often fails without a GitHub token on shared machines and CI runners. With
+  `no-api`, no token is needed, but the machine running Composer needs `git`.
+
+With `composer.json` in the WordPress root, Composer 2.11 leaves this in it
+(other Composer versions may write the same settings in a slightly different
+shape):
 
 ```json
 {
+    "require": {
+        "composer/installers": "^2.3",
+        "indianopinion/comments-through-cache": "^0.1.0"
+    },
     "repositories": [{
         "name": "comments-through-cache",
         "type": "vcs",
         "url": "https://github.com/IndianOpinion/comments-through-cache",
         "no-api": true
     }],
-    "require": {
-        "indianopinion/comments-through-cache": "^0.1.0"
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true
+        }
     }
 }
 ```
 
-`"no-api": true` makes Composer read the repository with git instead of the
-GitHub API. Without it, Composer calls the API, which refuses anonymous
-callers after 60 requests an hour, and the install fails unless you have a
-GitHub token configured. The plugin has no runtime Composer dependencies, so
-no other repository entry is needed. Once the package is on Packagist, the
-`repositories` entry can go.
+Then add the loader, as in the install without Composer. Composer leaves the
+plugin in a subfolder of `mu-plugins/`, and WordPress loads only the PHP files
+at the top of `mu-plugins/`, so until the loader is there the plugin does
+nothing. The package ships the loader in `examples/`. From the folder that
+holds `composer.json`, when that is the WordPress root:
 
-The package type is `wordpress-muplugin`, so `composer/installers` places it
-in `mu-plugins/` if your project uses it. Add the loader above. If you load
-Composer's autoloader yourself, the plugin uses it; otherwise it loads its own
-classes.
+```sh
+cp wp-content/mu-plugins/comments-through-cache/examples/mu-plugin-loader.php wp-content/mu-plugins/comments-through-cache.php
+```
+
+For WordPress in `web/`, put `web/` in front of both paths. Bedrock already
+sets `installer-paths` (to `web/app/mu-plugins/`) and allows the plugin, and
+its own autoloader mu-plugin loads must-use plugins from subfolders, so there
+only the first and last Composer commands are needed and the loader can be
+skipped.
+
+The plugin has no runtime Composer dependencies, so no other repository entry
+is needed, and it does not need Composer's autoloader: it loads its own
+classes. If your site loads `vendor/autoload.php` anyway, the plugin uses that
+instead. When the Packagist listing is live, the `repositories` entry can go.
 
 ## Quick start
 
