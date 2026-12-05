@@ -9,6 +9,9 @@ namespace IndianOpinion\CommentsThroughCache;
  *
  * Core reports statuses as "approved", "unapproved", "spam", "trash" and, for
  * a permanent delete, "delete". The raw values "1" and "0" are mapped too.
+ *
+ * Block notes (WordPress 6.9 and later) are comments of type "note" that core
+ * inserts approved but never shows to readers, so they do not purge (C28a).
  */
 final class ModerationListener
 {
@@ -77,7 +80,8 @@ final class ModerationListener
 
     private function maybeQueue(\WP_Comment $comment, string $new, string $old, string $reason): void
     {
-        if (!(bool) apply_filters('comments_through_cache_should_purge', true, $comment, $new, $old)) {
+        $default = (string) $comment->comment_type !== 'note';
+        if (!(bool) apply_filters('comments_through_cache_should_purge', $default, $comment, $new, $old)) {
             return;
         }
         $this->queue->add((int) $comment->comment_post_ID, $reason);
