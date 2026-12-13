@@ -254,6 +254,14 @@ adds a notice, because a label inside a long list is easy to miss.
   purge set is empty and nothing is purged. A password protected post is
   served past the cache by its own cookie, and its anonymous cached copy does
   not show comments.
+- C21a. A public post stops being public (made private, draft or pending,
+  given a password, trashed, or deleted): its anonymous cached copy, primed
+  while it was public, still shows the post and its comments. The purge set
+  is built just before the change, while the post is still public and
+  before a trashed post's slug is renamed, and sent at shutdown with the
+  reason `post_withdrawn`. A post that was not public before the change
+  sends nothing (C21). Comment events on a post that is no longer public
+  still send nothing: its public copy went at the withdrawal.
 - C22. A comment is posted and approved on arrival: queue the purge set of
   its post.
 - C23. A comment is posted and held, spam or trash: no purge. The public page

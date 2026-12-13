@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A public post that is made private, draft or pending, given a password,
+  trashed or deleted now has its cached pages purged (permalink, comment
+  pages, comments feed), with the reason `post_withdrawn`. Before, nothing
+  listened for the change, and afterwards the purge set of a non-public
+  post is empty, so the cached copy kept showing the post and its comments
+  until the cache TTL. The set is built just before the change, while the
+  post is still public; a trashed post is caught before core renames its
+  slug (#16).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that
