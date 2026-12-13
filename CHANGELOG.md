@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `wp comments-through-cache purge <post-id>` now exits 1 when nothing was
+  purged: a missing or non-public post, or no active purger. It exited 0, so
+  a script that purged the wrong id carried on as if the cache was clear.
+  `config` now refuses arguments and unknown flags with a parameter error;
+  it has no options, so WP-CLI had no synopsis to check (#15).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that

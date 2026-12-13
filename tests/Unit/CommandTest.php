@@ -79,9 +79,36 @@ final class CommandTest extends TestCase
     {
         $this->command()->purge(['abc']);
         $this->assertSame(1, $this->exit);
-        $this->command()->purge(['77']);
-        $this->assertSame(0, $this->exit);
-        $this->assertSame('Nothing to purge: the post is missing or not public.', end($this->out));
+        $this->exit = null;
+        $this->command([new RecordingPurger('file')])->purge(['77']);
+        $this->assertSame(1, $this->exit, 'a missing post purged nothing: not a success');
+        $this->assertSame('Warning: Nothing to purge: the post is missing or not public.', end($this->out));
+        $this->assertSame([], RecordingPurger::$log);
+
+        \WpStub::addPost(5);
+        $this->exit = null;
+        $this->command()->purge(['5']);
+        $this->assertSame(1, $this->exit);
+        $this->assertSame('Warning: Nothing purged: no purger is active.', end($this->out));
+
+        $this->exit = null;
+        $this->command([new RecordingPurger('file')])->purge(['5']);
+        $this->assertSame(0, $this->exit, 'a public post still purges with exit 0');
+    }
+
+    public function testConfigRefusesArgumentsAndUnknownFlags(): void
+    {
+        foreach ([[['extra-arg'], [], 'Too many positional arguments: extra-arg'], [[], ['bogus' => '1'], 'unknown --bogus parameter']] as [$args, $assoc, $message]) {
+            $this->out = [];
+            $this->exit = null;
+            $this->command()->config($args, $assoc);
+            $this->assertSame(1, $this->exit);
+            $this->assertStringContainsString($message, implode("\n", $this->out));
+            $this->assertStringNotContainsString('purgers', implode("\n", $this->out));
+        }
+        $this->exit = null;
+        $this->command()->config();
+        $this->assertNull($this->exit, 'no arguments: prints as before');
     }
 
     public function testCheckPrintsLinesAndExitCode(): void
