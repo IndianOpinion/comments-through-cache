@@ -315,6 +315,13 @@ the commenter cookie holds an email address.
    finishes before any edge purger starts, so the CDN cannot refetch a
    stale origin copy. Failures are logged and never block
    moderation; the page then updates at its cache TTL.
+5. **On withdrawal.** When a public post is made private, draft or pending,
+   given a password, trashed or deleted, its cached copy still shows it and
+   its comments. The plugin builds the post's purge set just before the
+   change, while the post is still public (before core adds the
+   `__trashed` suffix to a trashed post's slug), and sends it with the rest
+   of the queue at shutdown, with the reason `post_withdrawn`. A post that
+   was never public sends nothing.
 
 Purgers:
 

@@ -35,6 +35,8 @@ final class Plugin
 
     private ModerationListener $listener;
 
+    private VisibilityListener $visibility;
+
     private SiteHealth $health;
 
     /** @var list<Purger>|null */
@@ -56,6 +58,7 @@ final class Plugin
             $config->purgeBudget()
         );
         $this->listener = new ModerationListener($this->queue);
+        $this->visibility = new VisibilityListener($this->queue);
         $this->health = new SiteHealth($config, fn (): array => $this->queue->activePurgers());
     }
 
@@ -101,6 +104,9 @@ final class Plugin
         add_action('wp_insert_comment', [$this->listener, 'onInsert'], 10, 2);
         add_action('transition_comment_status', [$this->listener, 'onTransition'], 10, 3);
         add_action('edit_comment', [$this->listener, 'onEdit'], 10, 1);
+        add_action('pre_post_update', [$this->visibility, 'onPreUpdate'], 10, 2);
+        add_action('wp_trash_post', [$this->visibility, 'onRemove'], 10, 1);
+        add_action('before_delete_post', [$this->visibility, 'onRemove'], 10, 1);
         add_action('shutdown', [$this, 'onShutdown'], 100, 0);
         add_filter('site_status_tests', [$this->health, 'register']);
 

@@ -18,6 +18,14 @@ final class PurgeQueue
     /** @var array<int, string> Post ID to the first reason queued for it. */
     private array $queue = [];
 
+    /**
+     * Purge sets built ahead of a change that empties them (C21a), keyed by
+     * post ID: the reason and the URLs.
+     *
+     * @var array<int, array{reason: string, urls: list<string>}>
+     */
+    private array $captured = [];
+
     /** @var callable(): list<Purger> */
     private $purgers;
 
@@ -49,17 +57,39 @@ final class PurgeQueue
         }
     }
 
+    /**
+     * Builds a post's purge set now, while the post is still public, and
+     * keeps it for the flush. Used just before a post stops being public,
+     * when building the set at shutdown would give nothing (C21a). Does
+     * nothing for a post that is not public now; the first capture of a post
+     * in a request wins.
+     */
+    public function capture(int $postId, string $reason): void
+    {
+        if ($postId <= 0 || isset($this->captured[$postId])) {
+            return;
+        }
+        $urls = $this->collector->forPost($postId, $reason);
+        if ($urls !== []) {
+            $this->captured[$postId] = ['reason' => $reason, 'urls' => $urls];
+        }
+    }
+
     public function isEmpty(): bool
     {
-        return $this->queue === [];
+        return $this->queue === [] && $this->captured === [];
     }
 
     /**
-     * @return array<int, string> Queued post IDs and reasons.
+     * @return array<int, string> Queued and captured post IDs and reasons.
      */
     public function pending(): array
     {
-        return $this->queue;
+        $pending = $this->queue;
+        foreach ($this->captured as $postId => $set) {
+            $pending[$postId] ??= $set['reason'];
+        }
+        return $pending;
     }
 
     /**
@@ -75,14 +105,21 @@ final class PurgeQueue
      */
     public function flush(): array
     {
-        if ($this->queue === []) {
+        if ($this->isEmpty()) {
             return [];
         }
         $queue = $this->queue;
+        $captured = $this->captured;
         $this->queue = [];
+        $this->captured = [];
 
         $deadline = ($this->clock)() + $this->budgetSeconds;
         $groups = [];
+        foreach ($captured as $set) {
+            foreach ($set['urls'] as $url) {
+                $groups[$set['reason']][$url] = true;
+            }
+        }
         foreach ($queue as $postId => $reason) {
             foreach ($this->collector->forPost($postId, $reason) as $url) {
                 $groups[$reason][$url] = true;
