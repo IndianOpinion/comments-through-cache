@@ -101,6 +101,7 @@ final class Plugin
         add_action('wp_insert_comment', [$this->listener, 'onInsert'], 10, 2);
         add_action('transition_comment_status', [$this->listener, 'onTransition'], 10, 3);
         add_action('edit_comment', [$this->listener, 'onEdit'], 10, 1);
+        add_filter('wp_update_comment_data', [$this->listener, 'onUpdateData'], 10, 2);
         add_action('shutdown', [$this, 'onShutdown'], 100, 0);
         add_filter('site_status_tests', [$this->health, 'register']);
 
