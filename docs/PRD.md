@@ -316,7 +316,9 @@ adds a notice, because a label inside a long list is easy to miss.
   5. prints one line per check, exit code 0 when all pass, 1 otherwise.
   The dummy cookie value is a fixed placeholder, never a real address.
 - C32. A WP-CLI command purges one post's purge set on demand and prints the
-  result per purger. Useful after changing a cache rule.
+  result per purger. Useful after changing a cache rule. It exits non-zero
+  when any purger fails or when nothing was purged (missing or non-public
+  post, no active purger), so a script never reads a no-op as a purge.
 
 ## 5. Public interface
 

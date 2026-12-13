@@ -383,6 +383,10 @@ a placeholder `comment_author_email_` cookie, and with
 means all passed. Point it at the public URL to test the CDN path, or at the
 origin to test the origin cache.
 
+`purge` exits 0 only when every purger succeeded. It exits 1 when a purger
+failed, and also when nothing was purged: the post is missing or not public,
+or no purger is active. `config` takes no arguments and refuses any.
+
 Site Health (Tools > Site Health) shows the active purgers, any configuration
 problem as critical, and a recommendation when only the action purger runs
 and nothing listens to it.

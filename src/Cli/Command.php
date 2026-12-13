@@ -90,8 +90,11 @@ final class Command
         }
         $results = $this->queue->purgePost((int) $id, 'manual');
         if ($results === []) {
-            $this->out()->line('Nothing to purge: the post is missing or not public.');
-            ($this->exit)(0);
+            // Nothing was purged, so a script must not read this as success.
+            $this->out()->error($this->queue->activePurgers() === []
+                ? 'Nothing purged: no purger is active.'
+                : 'Nothing to purge: the post is missing or not public.');
+            ($this->exit)(1);
             return;
         }
         $failed = false;
@@ -106,11 +109,26 @@ final class Command
      * Prints the effective configuration. The API token is shown as set or
      * not set, never its value.
      *
+     * Takes no arguments. WP-CLI checks parameters only against a synopsis,
+     * and a command without options has none, so the check is made here.
+     *
      * @param list<string>          $args
      * @param array<string, string> $assoc
      */
     public function config(array $args = [], array $assoc = []): void
     {
+        $errors = [];
+        foreach (array_keys($assoc) as $name) {
+            $errors[] = sprintf('unknown --%s parameter', $name);
+        }
+        if ($args !== []) {
+            $errors[] = 'Too many positional arguments: ' . implode(' ', $args);
+        }
+        if ($errors !== []) {
+            $this->out()->error("Parameter errors:\n " . implode("\n ", $errors));
+            ($this->exit)(1);
+            return;
+        }
         foreach ($this->config->describe() as $key => $value) {
             $this->out()->line(sprintf('%-16s %s', $key, $value));
         }
