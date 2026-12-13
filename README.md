@@ -303,7 +303,8 @@ the commenter cookie holds an email address.
    behind the cache rule. Whether the hash is valid, and for how long, is
    core's decision (ten minutes after posting in every supported version).
 4. **On moderation.** Any change that makes a comment enter or leave the
-   approved state, or an edit of an approved comment, queues the post.
+   approved state, or an edit of an approved comment, queues the post. An
+   approved comment moved to another post queues both posts.
    Block notes (WordPress 6.9 and later) are skipped: core stores them as
    approved comments of type `note` but never shows them to readers. At
    shutdown, after the response is sent where PHP-FPM allows, the queue

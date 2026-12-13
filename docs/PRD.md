@@ -266,6 +266,9 @@ adds a notice, because a label inside a long list is easy to miss.
 - C26. Transition where old and new status are equal, or where neither is
   approved (held to spam, spam to trash): no purge.
 - C27. An approved comment is edited by a moderator: queue a purge.
+- C27a. An approved comment moved to another post: both posts are queued.
+  The post it leaves is read from the comment as it was before the save,
+  because the edit event only gives the comment after the move.
 - C28. A reply is approved: purge its post. Threading does not change the
   purge set.
 - C28a. A block note (WordPress 6.9 and later: a comment of type `note`,

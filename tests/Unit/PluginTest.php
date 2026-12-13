@@ -38,6 +38,7 @@ final class PluginTest extends TestCase
             'wp_insert_comment' => 10,
             'transition_comment_status' => 10,
             'edit_comment' => 10,
+            'wp_update_comment_data' => 10,
             'shutdown' => 100,
             'site_status_tests' => 10,
         ];

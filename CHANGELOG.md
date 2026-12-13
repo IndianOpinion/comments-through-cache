@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Moving an approved comment to another post now purges the post it left
+  as well as the post it moved to. `edit_comment` gives only the comment
+  after the move, so only the destination was purged and the source page
+  kept showing the comment until the cache TTL. The source post is read
+  from `wp_update_comment_data`, which has the comment as it was (#17).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that
